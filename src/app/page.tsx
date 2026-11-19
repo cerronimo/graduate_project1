@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { logout } from "@/app/login/actions";
 
 export default async function Home() {
   const supabase = await createClient();
@@ -22,6 +23,15 @@ export default async function Home() {
         <p className="mt-2 text-sm text-gray-500">
           Bulunan kayıt: {data?.length ?? 0}
         </p>
+
+        <form action={logout} className="mt-6">
+          <button
+            type="submit"
+            className="rounded-lg bg-[#1d6fb8] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#0b2f66]"
+          >
+            Çıkış Yap
+          </button>
+        </form>
       </div>
     </main>
   );
