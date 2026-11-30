@@ -96,6 +96,7 @@ export default function EvaluationClient({ submission }: { submission: AssignedS
                 </div>
               ))}
             </div>
+            <Link href={`/evaluator/review/${submission.id}`} className="mt-5 inline-flex min-h-11 items-center rounded-lg border border-[#cbd1df] px-4 text-sm font-semibold text-[#273a79] hover:bg-[#edf0fa]">{tr ? "Rapor ve günlüğü incele →" : "Review report and logbook →"}</Link>
           </section>
         </div>
 
