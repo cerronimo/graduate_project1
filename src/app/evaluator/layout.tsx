@@ -15,9 +15,10 @@ export default function EvaluatorLayout({
   const pathname = usePathname();
   const isEvaluation = pathname.startsWith("/evaluator/evaluation");
   const isReview = pathname.startsWith("/evaluator/review");
+  const isGrading = pathname.startsWith("/evaluator/grading");
   const upcomingPages = language === "tr"
-    ? ["Notlandırma", "Geri Bildirim"]
-    : ["Grading", "Feedback"];
+    ? ["Geri Bildirim"]
+    : ["Feedback"];
 
   return (
     <EvaluatorLanguageContext.Provider value={language}>
@@ -32,7 +33,7 @@ export default function EvaluatorLayout({
               </div>
             </div>
             <nav aria-label={language === "tr" ? "Değerlendirici menüsü" : "Evaluator navigation"} className="flex flex-col gap-1 p-4">
-              <Link href="/evaluator/assigned" aria-current={!isEvaluation && !isReview ? "page" : undefined} className={`rounded-md px-3 py-2 text-sm font-medium ${!isEvaluation && !isReview ? "bg-blue-600 text-white" : "text-gray-700 hover:bg-[#edf0fa]"}`}>
+              <Link href="/evaluator/assigned" aria-current={!isEvaluation && !isReview && !isGrading ? "page" : undefined} className={`rounded-md px-3 py-2 text-sm font-medium ${!isEvaluation && !isReview && !isGrading ? "bg-blue-600 text-white" : "text-gray-700 hover:bg-[#edf0fa]"}`}>
                 {language === "tr" ? "Atanan Başvurular" : "Assigned Submissions"}
               </Link>
               <Link href="/evaluator/evaluation/ST-2026-001" aria-current={isEvaluation ? "page" : undefined} className={`rounded-md px-3 py-2 text-sm font-medium ${isEvaluation ? "bg-blue-600 text-white" : "text-gray-700 hover:bg-[#edf0fa]"}`}>
@@ -40,6 +41,9 @@ export default function EvaluatorLayout({
               </Link>
               <Link href="/evaluator/review/ST-2026-001" aria-current={isReview ? "page" : undefined} className={`rounded-md px-3 py-2 text-sm font-medium ${isReview ? "bg-blue-600 text-white" : "text-gray-700 hover:bg-[#edf0fa]"}`}>
                 {language === "tr" ? "Rapor ve Günlük İnceleme" : "Reports and Logbooks"}
+              </Link>
+              <Link href="/evaluator/grading" aria-current={isGrading ? "page" : undefined} className={`rounded-md px-3 py-2 text-sm font-medium ${isGrading ? "bg-blue-600 text-white" : "text-gray-700 hover:bg-[#edf0fa]"}`}>
+                {language === "tr" ? "Notlandırma" : "Grading"}
               </Link>
               {upcomingPages.map((page) => (
                 <span key={page} aria-disabled="true" className="rounded-md px-3 py-2 text-sm font-medium text-gray-700">
@@ -55,7 +59,7 @@ export default function EvaluatorLayout({
                 <span className="h-2.5 w-2.5 rounded-full bg-[#212f6b]" aria-hidden="true" />
                 <span className="font-medium text-[#303c65]">STAMS</span>
                 <span className="text-slate-400" aria-hidden="true">/</span>
-                <span className="font-semibold text-[#212f6b]">{isReview ? (language === "tr" ? "Rapor ve Günlük İnceleme" : "Reports and Logbooks") : isEvaluation ? (language === "tr" ? "Başvuru Değerlendirme" : "Submission Evaluation") : (language === "tr" ? "Atanan Başvurular" : "Assigned Submissions")}</span>
+                <span className="font-semibold text-[#212f6b]">{isGrading ? (language === "tr" ? "Notlandırma" : "Grading") : isReview ? (language === "tr" ? "Rapor ve Günlük İnceleme" : "Reports and Logbooks") : isEvaluation ? (language === "tr" ? "Başvuru Değerlendirme" : "Submission Evaluation") : (language === "tr" ? "Atanan Başvurular" : "Assigned Submissions")}</span>
               </div>
               <div className="flex items-center gap-3 sm:gap-5">
                 <div className="flex rounded-lg border border-[#cbd1df] bg-white p-1" role="group" aria-label={language === "tr" ? "Dil seçimi" : "Language selection"}>
