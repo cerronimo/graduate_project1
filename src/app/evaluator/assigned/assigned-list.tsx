@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { assignedSubmissions, type AssignedSubmission } from "@/lib/mock/evaluator";
 import { useEvaluatorLanguage } from "../language-context";
 
@@ -135,7 +136,7 @@ export default function AssignedList() {
                 {filtered.map((submission) => (
                   <tr key={submission.id} className="border-b border-[#eceef2] last:border-b-0">
                     <td className="py-5 pr-5">
-                      <p className="font-semibold text-[#202f69]">{submission.name}</p>
+                      <Link href={`/evaluator/evaluation/${submission.id}`} className="font-semibold text-[#202f69] hover:underline">{submission.name}</Link>
                       <p className="mt-1 text-[#777e8b]">{submission.studentNumber} · {isTurkish ? submission.department : departmentEnglish[submission.department]}</p>
                     </td>
                     <td className="py-5 pr-5 text-[#3c465d]">{submission.company}</td>
