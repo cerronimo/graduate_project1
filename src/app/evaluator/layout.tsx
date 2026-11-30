@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { EvaluatorLanguageContext, type EvaluatorLanguage } from "./language-context";
 
@@ -11,9 +12,11 @@ export default function EvaluatorLayout({
   children: React.ReactNode;
 }) {
   const [language, setLanguage] = useState<EvaluatorLanguage>("tr");
+  const pathname = usePathname();
+  const isEvaluation = pathname.startsWith("/evaluator/evaluation");
   const upcomingPages = language === "tr"
-    ? ["Rapor ve Günlük İnceleme", "Değerlendirme", "Notlandırma", "Geri Bildirim"]
-    : ["Reports and Logbooks", "Evaluation", "Grading", "Feedback"];
+    ? ["Rapor ve Günlük İnceleme", "Notlandırma", "Geri Bildirim"]
+    : ["Reports and Logbooks", "Grading", "Feedback"];
 
   return (
     <EvaluatorLanguageContext.Provider value={language}>
@@ -28,8 +31,11 @@ export default function EvaluatorLayout({
               </div>
             </div>
             <nav aria-label={language === "tr" ? "Değerlendirici menüsü" : "Evaluator navigation"} className="flex flex-col gap-1 p-4">
-              <Link href="/evaluator/assigned" aria-current="page" className="rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white">
+              <Link href="/evaluator/assigned" aria-current={!isEvaluation ? "page" : undefined} className={`rounded-md px-3 py-2 text-sm font-medium ${!isEvaluation ? "bg-blue-600 text-white" : "text-gray-700 hover:bg-[#edf0fa]"}`}>
                 {language === "tr" ? "Atanan Başvurular" : "Assigned Submissions"}
+              </Link>
+              <Link href="/evaluator/evaluation/ST-2026-001" aria-current={isEvaluation ? "page" : undefined} className={`rounded-md px-3 py-2 text-sm font-medium ${isEvaluation ? "bg-blue-600 text-white" : "text-gray-700 hover:bg-[#edf0fa]"}`}>
+                {language === "tr" ? "Başvuru Değerlendirme" : "Submission Evaluation"}
               </Link>
               {upcomingPages.map((page) => (
                 <span key={page} aria-disabled="true" className="rounded-md px-3 py-2 text-sm font-medium text-gray-700">
@@ -45,7 +51,7 @@ export default function EvaluatorLayout({
                 <span className="h-2.5 w-2.5 rounded-full bg-[#212f6b]" aria-hidden="true" />
                 <span className="font-medium text-[#303c65]">STAMS</span>
                 <span className="text-slate-400" aria-hidden="true">/</span>
-                <span className="font-semibold text-[#212f6b]">{language === "tr" ? "Atanan Başvurular" : "Assigned Submissions"}</span>
+                <span className="font-semibold text-[#212f6b]">{isEvaluation ? (language === "tr" ? "Başvuru Değerlendirme" : "Submission Evaluation") : (language === "tr" ? "Atanan Başvurular" : "Assigned Submissions")}</span>
               </div>
               <div className="flex items-center gap-3 sm:gap-5">
                 <div className="flex rounded-lg border border-[#cbd1df] bg-white p-1" role="group" aria-label={language === "tr" ? "Dil seçimi" : "Language selection"}>
