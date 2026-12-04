@@ -7,6 +7,11 @@ import {
   acceptanceTemplates,
   insuranceTemplate,
 } from "@/lib/config/training";
+import UploadCard, {
+  toUploaded,
+  validateFile,
+  type UploadedFile,
+} from "./upload-card";
 
 type DocItem = {
   key: string;
@@ -71,33 +76,16 @@ const documents: DocItem[] = [
 const MAX_SIZE_MB = 5;
 const ACCEPTED = ".pdf,.jpg,.jpeg,.png";
 
-type Uploaded = { name: string; sizeKb: number; date: string };
-
 export default function DocumentsList() {
-  const [files, setFiles] = useState<Record<string, Uploaded>>({});
+  const [files, setFiles] = useState<Record<string, UploadedFile>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  function handleChange(key: string, file: File | undefined) {
-    if (!file) return;
-
-    if (file.size > MAX_SIZE_MB * 1024 * 1024) {
-      setErrors((prev) => ({
-        ...prev,
-        [key]: `Dosya ${MAX_SIZE_MB} MB'tan büyük olamaz.`,
-      }));
-      return;
-    }
-
-    setErrors((prev) => ({ ...prev, [key]: "" }));
-    // TODO: Backend hazır olunca dosya Microsoft Graph / Teams'e yüklenecek.
-    setFiles((prev) => ({
-      ...prev,
-      [key]: {
-        name: file.name,
-        sizeKb: Math.round(file.size / 1024),
-        date: new Date().toLocaleDateString("tr-TR"),
-      },
-    }));
+  function handleSelect(key: string, file: File) {
+    const message = validateFile(file, ACCEPTED, MAX_SIZE_MB);
+    setErrors((prev) => ({ ...prev, [key]: message }));
+    if (message) return;
+    // TODO: Backend hazır olunca dosya Supabase Storage'a yüklenecek.
+    setFiles((prev) => ({ ...prev, [key]: toUploaded(file) }));
   }
 
   function remove(key: string) {
@@ -123,84 +111,21 @@ export default function DocumentsList() {
         </p>
       </div>
 
-      {documents.map((doc) => {
-        const uploaded = files[doc.key];
-        return (
-          <div
-            key={doc.key}
-            className="rounded-lg border border-gray-200 bg-white p-5"
-          >
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="max-w-xl">
-                <p className="font-semibold">
-                  {doc.title}
-                  {doc.required && <span className="text-red-600"> *</span>}
-                </p>
-                <p className="mt-1 text-sm text-gray-500">{doc.description}</p>
-              </div>
-              <span
-                className={`rounded-full px-3 py-1 text-xs font-medium ${
-                  uploaded
-                    ? "bg-yellow-100 text-yellow-800"
-                    : "bg-gray-200 text-gray-600"
-                }`}
-              >
-                {uploaded ? "Doğrulama bekliyor" : "Yüklenmedi"}
-              </span>
-            </div>
-
-            {doc.showTemplate && (
-              <p className="mt-3 text-sm">
-                {doc.templateHref ? (
-                  <a
-                    href={doc.templateHref}
-                    download
-                    className="font-medium text-blue-600 hover:underline"
-                  >
-                    Boş formu indir
-                  </a>
-                ) : (
-                  <span className="text-gray-500">
-                    Bu bölüm için form şablonu henüz eklenmedi.
-                  </span>
-                )}
-              </p>
-            )}
-
-            {uploaded && (
-              <div className="mt-3 flex items-center justify-between rounded-md bg-gray-50 px-3 py-2 text-sm">
-                <span>
-                  {uploaded.name}{" "}
-                  <span className="text-gray-500">
-                    · {uploaded.sizeKb} KB · {uploaded.date}
-                  </span>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => remove(doc.key)}
-                  className="text-red-600 hover:underline"
-                >
-                  Kaldır
-                </button>
-              </div>
-            )}
-
-            <label className="mt-3 inline-block cursor-pointer rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">
-              {uploaded ? "Dosyayı değiştir" : "Dosya seç"}
-              <input
-                type="file"
-                accept={ACCEPTED}
-                className="hidden"
-                onChange={(e) => handleChange(doc.key, e.target.files?.[0])}
-              />
-            </label>
-
-            {errors[doc.key] && (
-              <p className="mt-2 text-sm text-red-600">{errors[doc.key]}</p>
-            )}
-          </div>
-        );
-      })}
+      {documents.map((doc) => (
+        <UploadCard
+          key={doc.key}
+          title={doc.title}
+          description={doc.description}
+          required={doc.required}
+          accept={ACCEPTED}
+          templateHref={doc.templateHref}
+          showTemplate={doc.showTemplate}
+          uploaded={files[doc.key]}
+          error={errors[doc.key]}
+          onSelect={(file) => handleSelect(doc.key, file)}
+          onRemove={() => remove(doc.key)}
+        />
+      ))}
     </div>
   );
 }

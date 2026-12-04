@@ -40,7 +40,12 @@ export default function StudentDashboardPage() {
       </section>
 
       <section className="rounded-lg border border-gray-200 bg-white p-6">
-        <h2 className="mb-4 font-semibold">Staj süreci</h2>
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className="font-semibold">Staj süreci</h2>
+          <Link href="/student/status" className="text-sm font-medium text-blue-600 hover:underline">
+            Detayları gör
+          </Link>
+        </div>
         <ol className="flex flex-wrap gap-2">
           {applicationStages.map((stage, i) => (
             <li
