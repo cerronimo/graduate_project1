@@ -8,10 +8,16 @@ export default async function PanelShell({
   path,
   title,
   children,
+  headerTitle,
+  headerActions,
+  logoutLabel,
 }: {
   path: string;
   title: string;
   children: React.ReactNode;
+  headerTitle?: React.ReactNode;
+  headerActions?: React.ReactNode;
+  logoutLabel?: React.ReactNode;
 }) {
   const profile = await getCurrentProfile();
 
@@ -58,11 +64,12 @@ export default async function PanelShell({
             />
             <div>
               <p className="text-lg font-bold leading-tight">STAMS</p>
-              <p className="text-xs text-blue-100">{title}</p>
+              <p className="text-xs text-blue-100">{headerTitle ?? title}</p>
             </div>
           </div>
 
           <div className="flex items-center gap-4">
+            {headerActions}
             <div className="hidden text-right text-sm sm:block">
               <p className="font-medium">{profile.fullName ?? profile.email}</p>
               <p className="text-xs text-blue-100">{profile.role}</p>
@@ -72,7 +79,7 @@ export default async function PanelShell({
                 type="submit"
                 className="rounded-lg border border-white/40 px-3 py-1.5 text-sm font-medium transition hover:bg-white/10"
               >
-                Çıkış Yap
+                {logoutLabel ?? "Çıkış Yap"}
               </button>
             </form>
           </div>
