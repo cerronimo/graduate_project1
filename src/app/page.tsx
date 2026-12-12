@@ -1,35 +1,21 @@
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile, getRoleHome } from "@/lib/auth/roles";
 import { logout } from "@/app/login/actions";
 
 export default async function Home() {
-  // Giriş sonrası kullanıcıyı rolünün paneline yönlendir.
-  const home = getRoleHome(await getCurrentProfile());
+  const profile = await getCurrentProfile();
+  if (!profile) redirect("/login");
+
+  const home = getRoleHome(profile);
   if (home) redirect(home);
 
-  const supabase = await createClient();
-
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("id")
-    .limit(1);
-
   return (
-    <main className="flex min-h-screen items-center justify-center">
-      <div className="text-center">
-        <h1 className="text-3xl font-bold">STAMS</h1>
-
-        <p className="mt-4">
-          {error
-            ? `Bağlantı hatası: ${error.message}`
-            : "Supabase bağlantısı başarılı!"}
+    <main className="flex min-h-screen items-center justify-center bg-gray-50 p-6">
+      <div className="w-full max-w-md rounded-xl bg-white p-8 text-center shadow-sm">
+        <h1 className="text-2xl font-bold text-blue-900">STAMS</h1>
+        <p className="mt-4 text-sm text-gray-600">
+          Hesabınız için portal rolü bulunamadı. Yöneticiyle iletişime geçin.
         </p>
-
-        <p className="mt-2 text-sm text-gray-500">
-          Bulunan kayıt: {data?.length ?? 0}
-        </p>
-
         <form action={logout} className="mt-6">
           <button
             type="submit"

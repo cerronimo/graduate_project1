@@ -1,8 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
 
-// Rol → giriş sonrası açılacak panel (profiles.role / user_role enum değerleri).
-// Enum'daki gerçek isimler farklıysa sadece burayı değiştirmek yeterli.
-// student burada yok: öğrenci paneli IlsuBranch'te, birleşince eklenecek.
 export const ROLE_HOME: Record<string, string> = {
   student: "/student/dashboard",
   admin: "/admin",
