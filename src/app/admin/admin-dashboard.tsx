@@ -20,6 +20,15 @@ type Profile = {
   created_at: string;
 };
 
+type Student = {
+  id: string;
+  full_name: string | null;
+  email: string | null;
+  created_at: string;
+  student_number: string | null;
+  department: string | null;
+};
+
 function formatDate(value: string | null, language: "tr" | "en") {
   if (!value) return "-";
   return new Date(value).toLocaleDateString(language === "tr" ? "tr-TR" : "en-GB");
@@ -59,11 +68,15 @@ export default function AdminDashboard({
   profiles,
   userCount,
   profileError,
+  students,
+  studentsError,
 }: {
   applications: Application[];
   profiles: Profile[];
   userCount: number | null;
   profileError: string | null;
+  students: Student[];
+  studentsError: string | null;
 }) {
   const { language } = useAdminLanguage();
   const t = (tr: string, en: string) => language === "tr" ? tr : en;
@@ -104,6 +117,36 @@ export default function AdminDashboard({
           <table className="w-full min-w-[680px] text-left text-sm">
             <thead><tr className="border-b text-slate-500"><th className="pb-3">{t("Öğrenci", "Student")}</th><th className="pb-3">{t("Bölüm", "Department")}</th><th className="pb-3">{t("Şirket", "Company")}</th><th className="pb-3">{t("Tarih", "Date")}</th><th className="pb-3">{t("Durum", "Status")}</th></tr></thead>
             <tbody>{applications.map((item) => <tr key={item.id} className="border-b last:border-0"><td className="py-4 font-medium">{item.student_name ?? t("Öğrenci", "Student")}<span className="block text-xs font-normal text-slate-500">{item.student_number}</span></td><td className="py-4">{item.department}</td><td className="py-4">{item.company_name}</td><td className="py-4">{formatDate(item.created_at, language)}</td><td className="py-4">{statusLabels[item.status]?.[language === "tr" ? 0 : 1] ?? item.status}</td></tr>)}</tbody>
+          </table>
+        )}
+      </section>
+
+      <section className="overflow-x-auto rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+        <h2 className="text-lg font-semibold text-[#0b2f66]">{t("Öğrenciler", "Students")}</h2>
+        {studentsError ? (
+          <p className="mt-3 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+            {t("Öğrenciler okunamadı:", "Could not load students:")} {studentsError}
+          </p>
+        ) : students.length === 0 ? (
+          <p className="mt-4 text-sm text-slate-500">{t("Henüz kayıtlı öğrenci yok.", "No students registered yet.")}</p>
+        ) : (
+          <table className="mt-4 w-full min-w-[680px] text-left text-sm">
+            <thead className="border-b text-slate-500"><tr>
+              <th className="px-3 py-2">{t("Ad Soyad", "Full name")}</th>
+              <th className="px-3 py-2">{t("Öğrenci No", "Student number")}</th>
+              <th className="px-3 py-2">{t("Bölüm", "Department")}</th>
+              <th className="px-3 py-2">{t("E-posta", "Email")}</th>
+              <th className="px-3 py-2">{t("Kayıt Tarihi", "Registration date")}</th>
+            </tr></thead>
+            <tbody className="divide-y divide-slate-100">{students.map((student) => (
+              <tr key={student.id}>
+                <td className="px-3 py-3 font-medium">{student.full_name ?? "-"}</td>
+                <td className="px-3 py-3">{student.student_number ?? "-"}</td>
+                <td className="px-3 py-3">{student.department ?? "-"}</td>
+                <td className="px-3 py-3">{student.email ?? "-"}</td>
+                <td className="px-3 py-3">{formatDate(student.created_at, language)}</td>
+              </tr>
+            ))}</tbody>
           </table>
         )}
       </section>
