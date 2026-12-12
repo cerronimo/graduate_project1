@@ -13,7 +13,6 @@ const links = [
   { href: "/student/reports", label: "Report" },
   { href: "/student/logbook", label: "Logbook" },
   { href: "/student/grades", label: "Değerlendirme / Not" },
-  { href: "/student/password", label: "Şifre değiştir" },
 ];
 
 export default function Sidebar() {
