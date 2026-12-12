@@ -1,7 +1,13 @@
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentProfile, getRoleHome } from "@/lib/auth/roles";
 import { logout } from "@/app/login/actions";
 
 export default async function Home() {
+  // Giriş sonrası kullanıcıyı rolünün paneline yönlendir.
+  const home = getRoleHome(await getCurrentProfile());
+  if (home) redirect(home);
+
   const supabase = await createClient();
 
   const { data, error } = await supabase

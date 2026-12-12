@@ -26,9 +26,15 @@ export async function updateSession(request: NextRequest) {
     }
   );
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Supabase yanıt vermezse sayfa dakikalarca açılmasın: en fazla 4 sn bekle,
+  // doğrulanamayan kullanıcıyı giriş yapmamış say.
+  const user = await Promise.race([
+    supabase.auth
+      .getUser()
+      .then(({ data }) => data.user)
+      .catch(() => null),
+    new Promise<null>((resolve) => setTimeout(() => resolve(null), 4000)),
+  ]);
 
   const isLoginPage = request.nextUrl.pathname === "/login";
 

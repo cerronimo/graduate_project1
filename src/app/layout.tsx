@@ -12,7 +12,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="tr">
+    // Dark Reader gibi tarayıcı eklentileri <html>'e özellik eklediği için.
+    <html lang="tr" suppressHydrationWarning>
       <body className="antialiased">{children}</body>
     </html>
   );

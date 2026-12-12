@@ -32,7 +32,14 @@ export async function login(
   const { error } = await supabase.auth.signInWithPassword({ email, password });
 
   if (error) {
-    return { error: "E-posta veya şifre hatalı." };
+    // 4xx: yanlış bilgi. Diğerleri: Supabase'e ulaşılamıyor (proje duraklatılmış olabilir).
+    const wrongCredentials =
+      error.status !== undefined && error.status >= 400 && error.status < 500;
+    return {
+      error: wrongCredentials
+        ? "E-posta veya şifre hatalı."
+        : "Sunucuya bağlanılamadı. Lütfen daha sonra tekrar deneyin.",
+    };
   }
 
   const cookieStore = await cookies();
