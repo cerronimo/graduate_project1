@@ -31,7 +31,10 @@ type Student = {
 
 function formatDate(value: string | null, language: "tr" | "en") {
   if (!value) return "-";
-  return new Date(value).toLocaleDateString(language === "tr" ? "tr-TR" : "en-GB");
+  const date = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  if (!date) return "-";
+  const [, year, month, day] = date;
+  return language === "tr" ? `${day}.${month}.${year}` : `${day}/${month}/${year}`;
 }
 
 function StatCard({
