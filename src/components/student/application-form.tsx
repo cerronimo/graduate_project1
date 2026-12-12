@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { mockStudent } from "@/lib/mock/student";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/client";
 import { departments, departmentName } from "@/lib/config/departments";
 import { useStudentLanguage } from "@/app/student/language-context";
 import { studentText } from "@/lib/student-translations";
@@ -86,17 +87,45 @@ export default function ApplicationForm() {
     })) : field.options,
   }));
   const [step, setStep] = useState(0);
-  const [values, setValues] = useState<Record<string, string>>({
-    fullName: mockStudent.name,
-    studentNo: mockStudent.studentNo,
-    department: mockStudent.departmentCode,
-    faculty: "Mühendislik Fakültesi",
-  });
+  const [values, setValues] = useState<Record<string, string>>({});
   const [areas, setAreas] = useState<string[]>([]);
   const [otherArea, setOtherArea] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const [error, setError] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    const supabase = createClient();
+    let active = true;
+    async function loadProfile() {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!active) return;
+      setSignedIn(Boolean(user));
+      if (!user) return;
+      const [{ data: profile }, { data: student }] = await Promise.all([
+        supabase.from("profiles").select("full_name,email,role").eq("id", user.id).single(),
+        supabase.from("student_profiles").select("student_number,department,faculty,phone_number").eq("id", user.id).maybeSingle(),
+      ]);
+      if (!active) return;
+      if (profile?.role !== "student") {
+        setError("Bu formu göndermek için öğrenci hesabıyla giriş yapın.");
+        return;
+      }
+      setValues((previous) => ({
+        ...previous,
+        fullName: profile.full_name ?? previous.fullName ?? "",
+        email: profile.email ?? user.email ?? "",
+        studentNo: student?.student_number ?? "",
+        department: departments.find((item) => item.code === student?.department || item.nameEn === student?.department || item.nameTr === student?.department)?.code ?? "",
+        faculty: student?.faculty ?? "Mühendislik Fakültesi",
+        phone: student?.phone_number ?? "",
+      }));
+    }
+    void loadProfile();
+    return () => { active = false; };
+  }, []);
 
   function setValue(key: string, value: string) {
     setValues((prev) => ({ ...prev, [key]: value }));
@@ -143,14 +172,71 @@ export default function ApplicationForm() {
     setStep(step - 1);
   }
 
-  function submit() {
+  async function submit() {
+    for (let index = 0; index < 3; index++) {
+      const message = validate(index);
+      if (message) {
+        setStep(index);
+        setError(message);
+        return;
+      }
+    }
     if (!confirmed) {
       setError("Göndermek için bilgilerin doğru olduğunu onaylayın.");
       return;
     }
-    // TODO: Backend hazır olunca Supabase'e kaydedilecek.
-    console.log("Başvuru:", { ...values, areas, otherArea });
-    setSubmitted(true);
+    setSaving(true);
+    setError("");
+    try {
+      const supabase = createClient();
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) throw new Error("Oturum bulunamadı. Önce giriş yapın.");
+      const { data: profile, error: profileError } = await supabase.from("profiles").select("role").eq("id", user.id).single();
+      if (profileError || profile?.role !== "student") throw new Error("Öğrenci hesabıyla giriş yapın.");
+
+      const { data: student, error: studentError } = await supabase.from("student_profiles")
+        .select("student_number,department").eq("id", user.id).maybeSingle();
+      if (studentError) throw studentError;
+      const selectedDepartment = departments.find((item) => item.code === values.department);
+      if (!selectedDepartment) throw new Error("Geçerli bir bölüm seçin.");
+      if (student && (student.student_number !== values.studentNo.trim() || ![selectedDepartment.code, selectedDepartment.nameEn, selectedDepartment.nameTr].includes(student.department))) {
+        throw new Error("Öğrenci numarası veya bölüm, kayıtlı öğrenci profilinizle eşleşmiyor.");
+      }
+      if (!student) {
+        const { error: insertStudentError } = await supabase.from("student_profiles").insert({
+          id: user.id,
+          student_number: values.studentNo.trim(),
+          department: selectedDepartment.nameEn,
+          faculty: values.faculty.trim(),
+          phone_number: values.phone.trim(),
+        });
+        if (insertStudentError) throw insertStudentError;
+      }
+
+      const { data: application, error: insertError } = await supabase.from("internship_applications")
+        .insert({
+          student_id: user.id,
+          student_name: values.fullName.trim(),
+          student_number: values.studentNo.trim(),
+          department: selectedDepartment.nameTr,
+          company_name: values.companyName.trim(),
+          company_address: values.companyAddress.trim(),
+          company_email: values.companyEmail.trim(),
+          company_phone: values.companyPhone.trim(),
+          start_date: values.startDate,
+          end_date: values.endDate,
+          status: "draft",
+          application_details: { ...values, areas, otherArea },
+        }).select("id").single();
+      if (insertError || !application) throw insertError ?? new Error("Başvuru kaydı oluşturulamadı.");
+      const { error: submitError } = await supabase.rpc("submit_internship_application", { p_application_id: application.id });
+      if (submitError) throw submitError;
+      setSubmitted(true);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Başvuru gönderilemedi.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   function renderFields(fields: Field[]) {
@@ -201,6 +287,12 @@ export default function ApplicationForm() {
       </div>
     );
   }
+
+  if (signedIn === false) {
+    return <div className="rounded-lg border bg-white p-6">{t("Başvuru için öğrenci hesabıyla giriş yapın.")} <Link className="font-semibold text-blue-600 underline" href="/login?next=/student/application">{t("Giriş yap")}</Link></div>;
+  }
+
+  if (signedIn === null) return <p>{t("Oturum kontrol ediliyor...")}</p>;
 
   return (
     <div className="space-y-6">
@@ -330,9 +422,10 @@ export default function ApplicationForm() {
           <button
             type="button"
             onClick={submit}
-            className="rounded-md bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700"
+            disabled={saving}
+            className="rounded-md bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50"
           >
-            {t("Başvuruyu Gönder")}
+            {saving ? t("Gönderiliyor...") : t("Başvuruyu Gönder")}
           </button>
         )}
       </div>

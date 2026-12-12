@@ -4,6 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
 import { EvaluatorLanguageContext, type EvaluatorLanguage } from "./language-context";
 
 export default function EvaluatorLayout({
@@ -12,6 +14,7 @@ export default function EvaluatorLayout({
   children: React.ReactNode;
 }) {
   const [language, setLanguage] = useState<EvaluatorLanguage>("tr");
+  const router = useRouter();
   const pathname = usePathname();
   const isEvaluation = pathname.startsWith("/evaluator/evaluation");
   const isReview = pathname.startsWith("/evaluator/review");
@@ -34,10 +37,10 @@ export default function EvaluatorLayout({
               <Link href="/evaluator/assigned" aria-current={!isEvaluation && !isReview && !isGrading && !isFeedback ? "page" : undefined} className={`rounded-md px-3 py-2 text-sm font-medium ${!isEvaluation && !isReview && !isGrading && !isFeedback ? "bg-blue-600 text-white" : "text-gray-700 hover:bg-[#edf0fa]"}`}>
                 {language === "tr" ? "Atanan Başvurular" : "Assigned Submissions"}
               </Link>
-              <Link href="/evaluator/evaluation/ST-2026-001" aria-current={isEvaluation ? "page" : undefined} className={`rounded-md px-3 py-2 text-sm font-medium ${isEvaluation ? "bg-blue-600 text-white" : "text-gray-700 hover:bg-[#edf0fa]"}`}>
+              <Link href="/evaluator/assigned" aria-current={isEvaluation ? "page" : undefined} className={`rounded-md px-3 py-2 text-sm font-medium ${isEvaluation ? "bg-blue-600 text-white" : "text-gray-700 hover:bg-[#edf0fa]"}`}>
                 {language === "tr" ? "Başvuru Değerlendirme" : "Submission Evaluation"}
               </Link>
-              <Link href="/evaluator/review/ST-2026-001" aria-current={isReview ? "page" : undefined} className={`rounded-md px-3 py-2 text-sm font-medium ${isReview ? "bg-blue-600 text-white" : "text-gray-700 hover:bg-[#edf0fa]"}`}>
+              <Link href="/evaluator/assigned" aria-current={isReview ? "page" : undefined} className={`rounded-md px-3 py-2 text-sm font-medium ${isReview ? "bg-blue-600 text-white" : "text-gray-700 hover:bg-[#edf0fa]"}`}>
                 {language === "tr" ? "Rapor ve Günlük İnceleme" : "Reports and Logbooks"}
               </Link>
               <Link href="/evaluator/grading" aria-current={isGrading ? "page" : undefined} className={`rounded-md px-3 py-2 text-sm font-medium ${isGrading ? "bg-blue-600 text-white" : "text-gray-700 hover:bg-[#edf0fa]"}`}>
@@ -58,6 +61,7 @@ export default function EvaluatorLayout({
                 <span className="font-semibold text-[#212f6b]">{isFeedback ? (language === "tr" ? "Geri Bildirim" : "Feedback") : isGrading ? (language === "tr" ? "Notlandırma" : "Grading") : isReview ? (language === "tr" ? "Rapor ve Günlük İnceleme" : "Reports and Logbooks") : isEvaluation ? (language === "tr" ? "Başvuru Değerlendirme" : "Submission Evaluation") : (language === "tr" ? "Atanan Başvurular" : "Assigned Submissions")}</span>
               </div>
               <div className="flex items-center gap-3 sm:gap-5">
+                <button type="button" onClick={async () => { await createClient().auth.signOut(); router.replace("/login"); router.refresh(); }} className="text-sm text-[#303c65] hover:underline">{language === "tr" ? "Çıkış" : "Sign out"}</button>
                 <div className="flex rounded-lg border border-[#cbd1df] bg-white p-1" role="group" aria-label={language === "tr" ? "Dil seçimi" : "Language selection"}>
                   {(["tr", "en"] as const).map((option) => (
                     <button key={option} type="button" onClick={() => setLanguage(option)} aria-pressed={language === option} className={`rounded-md px-3 py-1.5 text-sm font-semibold transition-colors ${language === option ? "bg-[#212f6b] text-white" : "text-[#58617a] hover:bg-[#eef0f6]"}`}>

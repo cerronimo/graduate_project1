@@ -64,7 +64,7 @@ export default function EvaluationClient({ submission }: { submission: AssignedS
             <h1 className="text-2xl font-bold tracking-tight text-[#202f69] sm:text-3xl">{tr ? "Başvuru Değerlendirme" : "Submission Evaluation"}</h1>
             <p className="mt-2 text-[#626a7b]">{tr ? "Öğrencinin teslimlerini inceleyin ve değerlendirme taslağı hazırlayın." : "Review the student’s submissions and prepare an evaluation draft."}</p>
           </div>
-          <span className="rounded-full bg-[#e9edfb] px-4 py-2 text-xs font-semibold text-[#263b82]">{tr ? "Tasarım önizlemesi · örnek veri" : "Design preview · sample data"}</span>
+          <span className="rounded-full bg-[#e9edfb] px-4 py-2 text-xs font-semibold text-[#263b82]">{tr ? "Değerlendirme taslağı bu tarayıcıda saklanır" : "Evaluation draft is stored in this browser"}</span>
         </div>
       </div>
 

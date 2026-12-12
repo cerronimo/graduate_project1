@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { assignedSubmissions, type AssignedSubmission } from "@/lib/mock/evaluator";
+import type { AssignedSubmission } from "@/lib/mock/evaluator";
 import { useEvaluatorLanguage } from "../language-context";
 
 type StatusFilter = "Tümü" | AssignedSubmission["status"];
@@ -25,7 +25,7 @@ const departmentEnglish: Record<string, string> = {
   "Yapay Zeka Mühendisliği": "Artificial Intelligence Engineering",
 };
 
-export default function AssignedList() {
+export default function AssignedList({ assignedSubmissions }: { assignedSubmissions: AssignedSubmission[] }) {
   const language = useEvaluatorLanguage();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<StatusFilter>("Tümü");
@@ -34,7 +34,7 @@ export default function AssignedList() {
   const filtered = assignedSubmissions.filter((submission) => {
     const matchesStatus = status === "Tümü" || submission.status === status;
     const query = search.trim().toLocaleLowerCase(isTurkish ? "tr-TR" : "en-GB");
-    const values = [submission.name, submission.studentNumber, submission.department, departmentEnglish[submission.department], submission.company];
+    const values = [submission.name, submission.studentNumber, submission.department, departmentEnglish[submission.department] ?? submission.department, submission.company];
     return matchesStatus && values.some((value) => value.toLocaleLowerCase(isTurkish ? "tr-TR" : "en-GB").includes(query));
   });
 
@@ -111,14 +111,10 @@ export default function AssignedList() {
         </div>
 
         <div className="mx-6 border-t border-[#e1e3e9] lg:mx-8" />
-        <div className="px-6 pb-3 pt-4 text-xs font-medium text-[#68728a] lg:px-8">
-          {isTurkish ? "Tasarım önizlemesi için örnek veriler gösteriliyor." : "Sample data is shown for this design preview."}
-        </div>
-
         {filtered.length === 0 ? (
           <div className="px-6 py-14 text-center">
             <p className="font-semibold text-[#202f69]">{isTurkish ? "Başvuru bulunamadı" : "No submissions found"}</p>
-            <p className="mt-1 text-sm text-[#727986]">{isTurkish ? "Aramayı veya durum filtresini değiştirin." : "Try a different search or status filter."}</p>
+            <p className="mt-1 text-sm text-[#727986]">{isTurkish ? "Henüz size atanmış bir başvuru yok veya arama eşleşmedi." : "No submission is assigned to you yet, or the filters do not match."}</p>
           </div>
         ) : (
           <div className="overflow-x-auto px-6 pb-5 lg:px-8">
@@ -137,14 +133,14 @@ export default function AssignedList() {
                   <tr key={submission.id} className="border-b border-[#eceef2] last:border-b-0">
                     <td className="py-5 pr-5">
                       <Link href={`/evaluator/evaluation/${submission.id}`} className="font-semibold text-[#202f69] hover:underline">{submission.name}</Link>
-                      <p className="mt-1 text-[#777e8b]">{submission.studentNumber} · {isTurkish ? submission.department : departmentEnglish[submission.department]}</p>
+                      <p className="mt-1 text-[#777e8b]">{submission.studentNumber} · {isTurkish ? submission.department : departmentEnglish[submission.department] ?? submission.department}</p>
                     </td>
                     <td className="py-5 pr-5 text-[#3c465d]">{submission.company}</td>
                     <td className="py-5 pr-5 whitespace-nowrap text-[#3c465d]">{formatDate(submission.submittedAt)}</td>
                     <td className="py-5 pr-5 whitespace-nowrap text-[#3c465d]">
                       <span className={submission.report ? "text-[#273a79]" : "text-[#a3a7b2]"}>{isTurkish ? "Rapor" : "Report"} {submission.report ? "✓" : "—"}</span>
                       <span className={`ml-3 ${submission.logbook ? "text-[#273a79]" : "text-[#a3a7b2]"}`}>Logbook {submission.logbook ? "✓" : "—"}</span>
-                      <Link href={`/evaluator/review/${submission.id}`} className="ml-3 font-semibold text-[#273a79] hover:underline">{isTurkish ? "İncele" : "Review"}</Link>
+                      {(submission.report || submission.logbook) && <Link href={`/evaluator/review/${submission.id}`} className="ml-3 font-semibold text-[#273a79] hover:underline">{isTurkish ? "İncele" : "Review"}</Link>}
                     </td>
                     <td className="py-5">
                       <span className={`inline-block whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold ${statusStyles[submission.status]}`}>

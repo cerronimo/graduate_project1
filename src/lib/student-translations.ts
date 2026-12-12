@@ -20,6 +20,10 @@ const turkish: Record<string, string> = {
 
 const english: Record<string, string> = {
   "Örnek Öğrenci": "Sample Student",
+  "Başvuru için öğrenci hesabıyla giriş yapın.": "Sign in with a student account to apply.",
+  "Giriş yap": "Sign in",
+  "Oturum kontrol ediliyor...": "Checking session...",
+  "Gönderiliyor...": "Submitting...",
   "Yazılım Mühendisliği": "Software Engineering",
   "Başvuru durumu": "Application status",
   "Yüklenen belgeler": "Uploaded documents",
