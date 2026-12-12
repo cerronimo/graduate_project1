@@ -22,9 +22,15 @@ export default function LoginPage() {
       const { data: profile, error: profileError } = await supabase.from("profiles")
         .select("role").eq("id", data.user.id).single();
       if (profileError || !profile) throw profileError ?? new Error("Hesap rolü bulunamadı.");
-      const defaultPath = profile.role === "evaluator" ? "/evaluator/assigned" : profile.role === "student" ? "/student/application" : "/";
+      const destinations: Record<string, string> = {
+        student: "/student/dashboard",
+        evaluator: "/evaluator/assigned",
+        coordinator: "/coordinator",
+        admin: "/admin",
+      };
+      const defaultPath = destinations[profile.role] ?? "/";
       const requested = new URLSearchParams(window.location.search).get("next");
-      const allowed = requested && (profile.role === "evaluator" && requested.startsWith("/evaluator/") || profile.role === "student" && requested.startsWith("/student/"));
+      const allowed = requested && (profile.role === "evaluator" && requested.startsWith("/evaluator/") || profile.role === "student" && requested.startsWith("/student/") || profile.role === "coordinator" && requested.startsWith("/coordinator") || profile.role === "admin" && requested.startsWith("/admin"));
       router.replace(allowed ? requested! : defaultPath);
       router.refresh();
     } catch (cause) {

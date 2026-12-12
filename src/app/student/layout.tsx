@@ -1,11 +1,11 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { StudentIdentityContext, type StudentIdentity } from "./identity-context";
 import Sidebar from "@/components/student/sidebar";
-import { mockStudent } from "@/lib/mock/student";
 import { StudentLanguageContext, type StudentLanguage } from "./language-context";
 import { studentText } from "@/lib/student-translations";
 
@@ -15,10 +15,31 @@ export default function StudentLayout({
   children: React.ReactNode;
 }) {
   const [language, setLanguage] = useState<StudentLanguage>("tr");
+  const [identity, setIdentity] = useState<StudentIdentity | null>(null);
   const router = useRouter();
+
+  useEffect(() => {
+    let active = true;
+    const supabase = createClient();
+    async function load() {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!active) return;
+      if (!user) { router.replace("/login?next=/student/dashboard"); return; }
+      const [{ data: profile }, { data: student }] = await Promise.all([
+        supabase.from("profiles").select("full_name,role").eq("id", user.id).single(),
+        supabase.from("student_profiles").select("student_number,department").eq("id", user.id).maybeSingle(),
+      ]);
+      if (!active) return;
+      if (profile?.role !== "student") { router.replace("/login"); return; }
+      setIdentity({ name: profile.full_name || user.email || "Öğrenci", studentNo: student?.student_number || "", department: student?.department || "" });
+    }
+    void load();
+    return () => { active = false; };
+  }, [router]);
 
   return (
     <StudentLanguageContext.Provider value={language}>
+    <StudentIdentityContext.Provider value={identity}>
     <div className="flex min-h-screen bg-gray-50 text-gray-900">
       <aside className="w-60 shrink-0 border-r border-gray-200 bg-white">
         <div className="flex items-center gap-3 border-b border-gray-200 px-6 py-5">
@@ -44,14 +65,15 @@ export default function StudentLayout({
               ))}
             </div>
             <div className="text-right">
-            <p className="text-sm font-medium">{studentText(language, mockStudent.name)}</p>
-            <p className="text-xs text-gray-500">{mockStudent.studentNo}</p>
+            <p className="text-sm font-medium">{identity?.name ?? "..."}</p>
+            <p className="text-xs text-gray-500">{identity?.studentNo ?? ""}</p>
             </div>
           </div>
         </header>
         <main className="flex-1 p-8">{children}</main>
       </div>
     </div>
+    </StudentIdentityContext.Provider>
     </StudentLanguageContext.Provider>
   );
 }

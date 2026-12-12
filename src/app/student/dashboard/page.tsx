@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useStudentIdentity } from "../identity-context";
 import { useStudentLanguage } from "../language-context";
 import { studentText } from "@/lib/student-translations";
 import {
   applicationStages,
-  mockStudent,
   mockSummary,
   mockTasks,
 } from "@/lib/mock/student";
@@ -18,15 +18,16 @@ const stageStyle = {
 
 export default function StudentDashboardPage() {
   const language = useStudentLanguage();
+  const identity = useStudentIdentity();
   const t = (text: string) => studentText(language, text);
   const dates = language === "tr" ? ["30 Kasım 2026", "10 Aralık 2026", "15 Eylül 2027", "15 Eylül 2027"] : ["November 30, 2026", "December 10, 2026", "September 15, 2027", "September 15, 2027"];
 
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-bold">{language === "tr" ? "Hoş geldin" : "Welcome"}, {t(mockStudent.name)}</h1>
+        <h1 className="text-2xl font-bold">{language === "tr" ? "Hoş geldin" : "Welcome"}, {identity?.name ?? "..."}</h1>
         <p className="text-sm text-gray-500">
-          {language === "tr" ? mockStudent.department : t(mockStudent.department)} · {mockStudent.studentNo}
+          {identity?.department ?? ""} · {identity?.studentNo ?? ""}
         </p>
       </div>
 
