@@ -1,16 +1,19 @@
 "use client";
 
+import { useStudentLanguage, type StudentLanguage } from "@/app/student/language-context";
+import { studentText } from "@/lib/student-translations";
+
 export type UploadedFile = { name: string; sizeKb: number; date: string };
 
 // Dosyayı kontrol eder; sorun varsa hata mesajı, yoksa boş string döner.
-export function validateFile(file: File, accept: string, maxSizeMb: number): string {
+export function validateFile(file: File, accept: string, maxSizeMb: number, language: StudentLanguage = "tr"): string {
   const allowed = accept.split(",").map((ext) => ext.trim().toLowerCase());
   const ext = "." + (file.name.split(".").pop() ?? "").toLowerCase();
   if (!allowed.includes(ext)) {
-    return `Bu dosya türü kabul edilmiyor. İzin verilenler: ${allowed.join(", ")}`;
+    return language === "tr" ? `Bu dosya türü kabul edilmiyor. İzin verilenler: ${allowed.join(", ")}` : `This file type is not accepted. Allowed types: ${allowed.join(", ")}`;
   }
   if (file.size > maxSizeMb * 1024 * 1024) {
-    return `Dosya ${maxSizeMb} MB'tan büyük olamaz.`;
+    return language === "tr" ? `Dosya ${maxSizeMb} MB'tan büyük olamaz.` : `File must not exceed ${maxSizeMb} MB.`;
   }
   return "";
 }
@@ -19,7 +22,7 @@ export function toUploaded(file: File): UploadedFile {
   return {
     name: file.name,
     sizeKb: Math.round(file.size / 1024),
-    date: new Date().toLocaleDateString("tr-TR"),
+    date: new Date().toISOString(),
   };
 }
 
@@ -52,6 +55,8 @@ export default function UploadCard({
   onSelect,
   onRemove,
 }: Props) {
+  const language = useStudentLanguage();
+  const t = (text: string) => studentText(language, text);
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -71,7 +76,7 @@ export default function UploadCard({
               : "bg-gray-200 text-gray-600"
           }`}
         >
-          {statusLabel ?? (uploaded ? "Doğrulama bekliyor" : "Yüklenmedi")}
+          {statusLabel ?? t(uploaded ? "Doğrulama bekliyor" : "Yüklenmedi")}
         </span>
       </div>
 
@@ -83,11 +88,11 @@ export default function UploadCard({
               download
               className="font-medium text-blue-600 hover:underline"
             >
-              Boş formu indir
+              {t("Boş formu indir")}
             </a>
           ) : (
             <span className="text-gray-500">
-              Bu bölüm için form şablonu henüz eklenmedi.
+              {t("Bu bölüm için form şablonu henüz eklenmedi.")}
             </span>
           )}
         </p>
@@ -98,7 +103,7 @@ export default function UploadCard({
           <span>
             {uploaded.name}{" "}
             <span className="text-gray-500">
-              · {uploaded.sizeKb} KB · {uploaded.date}
+              · {uploaded.sizeKb} KB · {new Date(uploaded.date).toLocaleDateString(language === "tr" ? "tr-TR" : "en-GB")}
             </span>
           </span>
           {!locked && (
@@ -107,7 +112,7 @@ export default function UploadCard({
               onClick={onRemove}
               className="text-red-600 hover:underline"
             >
-              Kaldır
+              {t("Kaldır")}
             </button>
           )}
         </div>
@@ -115,7 +120,7 @@ export default function UploadCard({
 
       {!locked && (
         <label className="mt-3 inline-block cursor-pointer rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">
-          {uploaded ? "Dosyayı değiştir" : "Dosya seç"}
+          {t(uploaded ? "Dosyayı değiştir" : "Dosya seç")}
           <input
             type="file"
             accept={accept}

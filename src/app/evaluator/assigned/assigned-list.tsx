@@ -140,7 +140,7 @@ export default function AssignedList({ assignedSubmissions }: { assignedSubmissi
                     <td className="py-5 pr-5 whitespace-nowrap text-[#3c465d]">
                       <span className={submission.report ? "text-[#273a79]" : "text-[#a3a7b2]"}>{isTurkish ? "Rapor" : "Report"} {submission.report ? "✓" : "—"}</span>
                       <span className={`ml-3 ${submission.logbook ? "text-[#273a79]" : "text-[#a3a7b2]"}`}>Logbook {submission.logbook ? "✓" : "—"}</span>
-                      {(submission.report || submission.logbook) && <Link href={`/evaluator/review/${submission.id}`} className="ml-3 font-semibold text-[#273a79] hover:underline">{isTurkish ? "İncele" : "Review"}</Link>}
+                      <Link href={`/evaluator/review/${submission.id}`} className="ml-3 font-semibold text-[#273a79] hover:underline">{isTurkish ? "İncele" : "Review"}</Link>
                     </td>
                     <td className="py-5">
                       <span className={`inline-block whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold ${statusStyles[submission.status]}`}>

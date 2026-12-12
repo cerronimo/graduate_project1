@@ -8,7 +8,7 @@ import { useEvaluatorLanguage } from "../../language-context";
 
 type Tab = "report" | "logbook";
 
-export default function ReviewClient({ submission, details }: { submission: AssignedSubmission; details: ReviewDetails }) {
+export default function ReviewClient({ submission, details, sample }: { submission: AssignedSubmission; details: ReviewDetails; sample: boolean }) {
   const language = useEvaluatorLanguage();
   const tr = language === "tr";
   const [tab, setTab] = useState<Tab>("report");
@@ -30,7 +30,7 @@ export default function ReviewClient({ submission, details }: { submission: Assi
             <h1 className="text-2xl font-bold tracking-tight text-[#202f69] sm:text-3xl">{tr ? "Rapor ve Günlük İnceleme" : "Reports and Logbooks"}</h1>
             <p className="mt-2 text-[#626a7b]">{tr ? "Öğrencinin staj teslimlerini ve günlük kayıtlarını gözden geçirin." : "Review the student’s internship submission and logbook entries."}</p>
           </div>
-          <span className="rounded-full bg-[#e9edfb] px-4 py-2 text-xs font-semibold text-[#263b82]">{tr ? "Tasarım önizlemesi · örnek veri" : "Design preview · sample data"}</span>
+          <span className="rounded-full bg-[#e9edfb] px-4 py-2 text-xs font-semibold text-[#263b82]">{sample ? (tr ? "Tasarım önizlemesi · örnek veri" : "Design preview · sample data") : (tr ? "Gerçek başvuru · belge bağlantısı bekleniyor" : "Assigned submission · documents not connected yet")}</span>
         </div>
       </div>
 

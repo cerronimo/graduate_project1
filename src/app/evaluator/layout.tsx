@@ -37,10 +37,10 @@ export default function EvaluatorLayout({
               <Link href="/evaluator/assigned" aria-current={!isEvaluation && !isReview && !isGrading && !isFeedback ? "page" : undefined} className={`rounded-md px-3 py-2 text-sm font-medium ${!isEvaluation && !isReview && !isGrading && !isFeedback ? "bg-blue-600 text-white" : "text-gray-700 hover:bg-[#edf0fa]"}`}>
                 {language === "tr" ? "Atanan Başvurular" : "Assigned Submissions"}
               </Link>
-              <Link href="/evaluator/assigned" aria-current={isEvaluation ? "page" : undefined} className={`rounded-md px-3 py-2 text-sm font-medium ${isEvaluation ? "bg-blue-600 text-white" : "text-gray-700 hover:bg-[#edf0fa]"}`}>
+              <Link href="/evaluator/evaluation" aria-current={isEvaluation ? "page" : undefined} className={`rounded-md px-3 py-2 text-sm font-medium ${isEvaluation ? "bg-blue-600 text-white" : "text-gray-700 hover:bg-[#edf0fa]"}`}>
                 {language === "tr" ? "Başvuru Değerlendirme" : "Submission Evaluation"}
               </Link>
-              <Link href="/evaluator/assigned" aria-current={isReview ? "page" : undefined} className={`rounded-md px-3 py-2 text-sm font-medium ${isReview ? "bg-blue-600 text-white" : "text-gray-700 hover:bg-[#edf0fa]"}`}>
+              <Link href="/evaluator/review" aria-current={isReview ? "page" : undefined} className={`rounded-md px-3 py-2 text-sm font-medium ${isReview ? "bg-blue-600 text-white" : "text-gray-700 hover:bg-[#edf0fa]"}`}>
                 {language === "tr" ? "Rapor ve Günlük İnceleme" : "Reports and Logbooks"}
               </Link>
               <Link href="/evaluator/grading" aria-current={isGrading ? "page" : undefined} className={`rounded-md px-3 py-2 text-sm font-medium ${isGrading ? "bg-blue-600 text-white" : "text-gray-700 hover:bg-[#edf0fa]"}`}>
