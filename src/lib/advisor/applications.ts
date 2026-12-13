@@ -1,0 +1,106 @@
+import "server-only";
+import { cache } from "react";
+import { getCurrentProfile, getRoleHome } from "@/lib/auth/roles";
+import { createClient } from "@/lib/supabase/server";
+
+export const ADVISOR_HOME = "/advisor";
+
+export type AdvisorApplication = {
+  id: string;
+  student_name: string | null;
+  student_number: string | null;
+  department: string | null;
+  company_name: string | null;
+  status: string;
+  created_at: string;
+};
+
+export type AdvisorApplicationDetail = AdvisorApplication & {
+  company_address: string | null;
+  start_date: string | null;
+  end_date: string | null;
+  academicYear: string | null;
+  serviceArea: string | null;
+  supervisor: string | null;
+  workingDays: string | null;
+  areas: string[] | null;
+  otherArea: string | null;
+};
+
+const listColumns = "id,student_name,student_number,department,company_name,status,created_at";
+
+// application_details also holds the ID number and home address, so only the
+// keys shown on the page are selected.
+const detailColumns: string = [
+  listColumns,
+  "company_address,start_date,end_date",
+  "academicYear:application_details->>academicYear",
+  "serviceArea:application_details->>serviceArea",
+  "supervisor:application_details->>employerName",
+  "workingDays:application_details->>workingDays",
+  "areas:application_details->areas",
+  "otherArea:application_details->>otherArea",
+].join(",");
+
+/** The signed-in user's profile, or null unless they are an advisor. */
+export const getAdvisor = cache(async () => {
+  const profile = await getCurrentProfile();
+  return profile && getRoleHome(profile) === ADVISOR_HOME ? profile : null;
+});
+
+/** Applications assigned to the signed-in advisor, newest first. Null if the user is not an advisor. */
+export async function getAdvisorApplications() {
+  const advisor = await getAdvisor();
+  if (!advisor) return null;
+
+  const supabase = await createClient();
+  const { data: assignments, error: assignmentsError } = await supabase
+    .from("internship_assignments")
+    .select("application_id")
+    .eq("advisor_id", advisor.id);
+  if (assignmentsError) throw new Error(`Could not load assignments: ${assignmentsError.message}`);
+  if (!assignments.length) return { applications: [], unavailable: 0 };
+
+  const ids = [...new Set(assignments.map((assignment) => assignment.application_id as string))];
+  const { data, error } = await supabase
+    .from("internship_applications")
+    .select(listColumns)
+    .in("id", ids)
+    .order("created_at", { ascending: false })
+    .overrideTypes<AdvisorApplication[], { merge: false }>();
+  if (error) throw new Error(`Could not load applications: ${error.message}`);
+
+  return {
+    applications: data.filter((application) => application.status !== "draft"),
+    // Assigned rows the database did not return, for example because of an access policy.
+    unavailable: ids.length - data.length,
+  };
+}
+
+/** One assigned application, or null if it does not exist or is not assigned to the signed-in advisor. */
+export async function getAdvisorApplication(id: string) {
+  const advisor = await getAdvisor();
+  if (!advisor) return null;
+
+  const supabase = await createClient();
+  const { data: assignments, error: assignmentError } = await supabase
+    .from("internship_assignments")
+    .select("application_id")
+    .eq("advisor_id", advisor.id)
+    .eq("application_id", id)
+    .limit(1);
+  // 22P02: the id in the URL is not a valid id.
+  if (assignmentError?.code === "22P02") return null;
+  if (assignmentError) throw new Error(`Could not load the assignment: ${assignmentError.message}`);
+  if (!assignments.length) return null;
+
+  const { data, error } = await supabase
+    .from("internship_applications")
+    .select(detailColumns)
+    .eq("id", id)
+    .neq("status", "draft")
+    .maybeSingle()
+    .overrideTypes<AdvisorApplicationDetail, { merge: false }>();
+  if (error) throw new Error(`Could not load the application: ${error.message}`);
+  return data;
+}

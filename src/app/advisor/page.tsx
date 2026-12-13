@@ -1,17 +1,10 @@
-import type { Metadata } from "next";
-import PanelShell from "@/components/panel-shell";
+import ApplicationsList from "@/components/advisor/applications-list";
+import { getAdvisorApplications } from "@/lib/advisor/applications";
 
-export const metadata: Metadata = {
-  title: "Danışman Paneli | STAMS",
-};
+export default async function AdvisorPage() {
+  const result = await getAdvisorApplications();
+  // The layout shows the login redirect or access-denied screen.
+  if (!result) return null;
 
-export default function AdvisorPage() {
-  return (
-    <PanelShell path="/advisor" title="Danışman / Koordinatör Paneli">
-      <h1 className="text-2xl font-bold text-[#0b2f66]">Danışman Paneli</h1>
-      <p className="mt-4 rounded-lg border border-dashed border-slate-300 bg-white px-4 py-8 text-center text-sm text-slate-500">
-        Başvuru inceleme, onay / red ve atama ekranları burada olacak.
-      </p>
-    </PanelShell>
-  );
+  return <ApplicationsList applications={result.applications} unavailable={result.unavailable} />;
 }
