@@ -9,7 +9,7 @@ export function ApplicationsNavLink() {
   const { t } = useAdvisorLanguage();
   const onList = usePathname() === "/advisor";
   return (
-    <Link href="/advisor" aria-current={onList ? "page" : undefined} className="flex min-h-11 items-center gap-2.5 rounded-xl bg-[#f3f4fa] px-3.5 text-sm font-semibold text-[#222e65] hover:bg-white">
+    <Link href="/advisor" aria-current={onList ? "page" : undefined} className="flex min-h-11 items-center gap-2.5 rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700">
       <Icon name="grid" size={16} />{t("Başvurular", "Applications")}
     </Link>
   );
