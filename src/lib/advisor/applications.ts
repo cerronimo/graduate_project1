@@ -1,11 +1,14 @@
 import "server-only";
 import { cache } from "react";
 import { getCurrentProfile, getRoleHome } from "@/lib/auth/roles";
+import type { DocumentRow } from "@/lib/documents/checklist";
+import { documentSummary, loadReviewRecords, type DocumentSummary } from "@/lib/review/load";
+import { reviewStage, type ApprovalRow, type ReviewStage } from "@/lib/review/stage";
 import { createClient } from "@/lib/supabase/server";
 
 export const ADVISOR_HOME = "/advisor";
 
-export type AdvisorApplication = {
+type ApplicationRow = {
   id: string;
   student_name: string | null;
   student_number: string | null;
@@ -13,7 +16,11 @@ export type AdvisorApplication = {
   company_name: string | null;
   status: string;
   created_at: string;
+  isTurkishCitizen: string | null;
+  workingDays: string | null;
 };
+
+export type AdvisorApplication = ApplicationRow & { stage: ReviewStage; documents: DocumentSummary | null };
 
 export type AdvisorApplicationDetail = AdvisorApplication & {
   company_address: string | null;
@@ -22,12 +29,18 @@ export type AdvisorApplicationDetail = AdvisorApplication & {
   academicYear: string | null;
   serviceArea: string | null;
   supervisor: string | null;
-  workingDays: string | null;
   areas: string[] | null;
   otherArea: string | null;
+  approvals: ApprovalRow[];
+  documentRows: DocumentRow[];
+  documentsReady: boolean;
 };
 
-const listColumns = "id,student_name,student_number,department,company_name,status,created_at";
+const listColumns = [
+  "id,student_name,student_number,department,company_name,status,created_at",
+  "isTurkishCitizen:application_details->>isTurkishCitizen",
+  "workingDays:application_details->>workingDays",
+].join(",");
 
 // application_details also holds the ID number and home address, so only the
 // keys shown on the page are selected.
@@ -37,7 +50,6 @@ const detailColumns: string = [
   "academicYear:application_details->>academicYear",
   "serviceArea:application_details->>serviceArea",
   "supervisor:application_details->>employerName",
-  "workingDays:application_details->>workingDays",
   "areas:application_details->areas",
   "otherArea:application_details->>otherArea",
 ].join(",");
@@ -67,18 +79,26 @@ export async function getAdvisorApplications() {
     .select(listColumns)
     .in("id", ids)
     .order("created_at", { ascending: false })
-    .overrideTypes<AdvisorApplication[], { merge: false }>();
+    .overrideTypes<ApplicationRow[], { merge: false }>();
   if (error) throw new Error(`Could not load applications: ${error.message}`);
 
+  const submitted = data.filter((row) => row.status !== "draft");
+  const records = await loadReviewRecords(supabase, submitted.map((row) => row.id));
+  const applications: AdvisorApplication[] = submitted.map((row) => ({
+    ...row,
+    stage: reviewStage(row.status, records.approvalsFor(row.id)),
+    documents: records.documentsReady ? documentSummary(row, records.documentsFor(row.id)) : null,
+  }));
+
   return {
-    applications: data.filter((application) => application.status !== "draft"),
+    applications,
     // Assigned rows the database did not return, for example because of an access policy.
     unavailable: ids.length - data.length,
   };
 }
 
 /** One assigned application, or null if it does not exist or is not assigned to the signed-in advisor. */
-export async function getAdvisorApplication(id: string) {
+export async function getAdvisorApplication(id: string): Promise<AdvisorApplicationDetail | null> {
   const advisor = await getAdvisor();
   if (!advisor) return null;
 
@@ -100,7 +120,19 @@ export async function getAdvisorApplication(id: string) {
     .eq("id", id)
     .neq("status", "draft")
     .maybeSingle()
-    .overrideTypes<AdvisorApplicationDetail, { merge: false }>();
+    .overrideTypes<Omit<AdvisorApplicationDetail, "stage" | "documents" | "approvals" | "documentRows" | "documentsReady">, { merge: false }>();
   if (error) throw new Error(`Could not load the application: ${error.message}`);
-  return data;
+  if (!data) return null;
+
+  const records = await loadReviewRecords(supabase, [id]);
+  const approvals = records.approvalsFor(id);
+  const documentRows = records.documentsFor(id);
+  return {
+    ...data,
+    stage: reviewStage(data.status, approvals),
+    documents: records.documentsReady ? documentSummary(data, documentRows) : null,
+    approvals,
+    documentRows,
+    documentsReady: records.documentsReady,
+  };
 }

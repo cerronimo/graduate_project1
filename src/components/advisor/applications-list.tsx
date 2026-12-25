@@ -5,8 +5,9 @@ import { useState } from "react";
 import { useAdvisorLanguage } from "@/app/advisor/language-context";
 import type { AdvisorApplication } from "@/lib/advisor/applications";
 import { departmentLabel, formatTimestamp } from "@/lib/advisor/format";
-import { statusInfo } from "@/lib/advisor/status";
-import { Badge, card, control, EmptyState, field, Icon, Metric, muted, outline, StatusBadge } from "./ui";
+import { reviewStageInfo, type ReviewStage } from "@/lib/review/stage";
+import { Badge, card, control, EmptyState, field, Icon, Metric, muted, outline } from "./ui";
+import DocumentSummaryBadge from "@/components/review/document-summary";
 
 // Lets "sirin" or "ISIK" match "Şirin" and "Işık".
 const searchable = (value: string) =>
@@ -19,11 +20,11 @@ export default function ApplicationsList({ applications, unavailable }: { applic
 
   const term = searchable(query.trim());
   const filtered = applications.filter((application) =>
-    (status === "all" || application.status === status) &&
+    (status === "all" || application.stage === status) &&
     [application.student_name, application.student_number, application.company_name].some((value) => searchable(value ?? "").includes(term)));
-  const statuses = [...new Set(["pending", "approved", "rejected", "completed", ...applications.map((application) => application.status)])];
-  const count = (value: string) => applications.filter((application) => application.status === value).length;
-  const statusLabel = (value: string) => t(...statusInfo(value).label);
+  const stages = [...new Set<ReviewStage>(["advisor", "coordinator", "approved", "rejected_advisor", ...applications.map((application) => application.stage)])];
+  const count = (...values: ReviewStage[]) => applications.filter((application) => values.includes(application.stage)).length;
+  const stageLabel = (value: ReviewStage) => t(...reviewStageInfo(value).label);
   const missing = t("Belirtilmemiş", "Not provided");
   const columns = [
     t("Öğrenci", "Student"),
@@ -53,9 +54,9 @@ export default function ApplicationsList({ applications, unavailable }: { applic
       )}
       <dl aria-label={t("Başvuru özeti", "Application summary")} className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Metric label={t("Toplam Atanan", "Total Assigned")} value={applications.length + unavailable} icon="folder" />
-        <Metric label={statusLabel("pending")} value={count("pending")} icon="clock" />
-        <Metric label={statusLabel("approved")} value={count("approved")} icon="check" />
-        <Metric label={statusLabel("rejected")} value={count("rejected")} icon="xcircle" />
+        <Metric label={stageLabel("advisor")} value={count("advisor")} icon="clock" />
+        <Metric label={t("Koordinatöre İletildi", "Forwarded to Coordinator")} value={count("coordinator", "approved", "rejected_coordinator", "completed")} icon="check" />
+        <Metric label={stageLabel("rejected_advisor")} value={count("rejected_advisor")} icon="xcircle" />
       </dl>
       {(applications.length > 0 || unavailable === 0) && (
         <section aria-labelledby="applications-title" className={`${card} mt-6 px-4 pt-4 pb-3 sm:px-5 sm:pt-5 xl:px-6`}>
@@ -74,7 +75,7 @@ export default function ApplicationsList({ applications, unavailable }: { applic
                 <span className="sr-only">{t("Başvuru durumu", "Application status")}</span>
                 <select value={status} onChange={(event) => setStatus(event.target.value)} className={`${field} w-full max-w-64 appearance-none truncate pr-9 pl-3`}>
                   <option value="all">{t("Tüm durumlar", "All statuses")}</option>
-                  {statuses.map((value) => <option key={value} value={value}>{statusLabel(value)}</option>)}
+                  {stages.map((value) => <option key={value} value={value}>{stageLabel(value)}</option>)}
                 </select>
                 <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[#59647a]"><Icon name="down" size={15} /></span>
               </label>
@@ -103,8 +104,8 @@ export default function ApplicationsList({ applications, unavailable }: { applic
                         <td className={`px-2.5 py-[15px] ${muted}`}>{departmentLabel(application.department, language) || missing}</td>
                         <td className="px-2.5 py-[15px]">{application.company_name || missing}</td>
                         <td className={`px-2.5 py-[15px] whitespace-nowrap ${muted}`}><time dateTime={application.created_at}>{formatTimestamp(application.created_at, language)}</time></td>
-                        <td className="px-2.5 py-[15px]"><Badge tone="gray">{t("Henüz mevcut değil", "Not available yet")}</Badge></td>
-                        <td className="px-2.5 py-[15px]"><StatusBadge status={application.status} /></td>
+                        <td className="px-2.5 py-[15px]"><DocumentSummaryBadge language={language} summary={application.documents} /></td>
+                        <td className="px-2.5 py-[15px]"><Badge tone={reviewStageInfo(application.stage).tone}>{stageLabel(application.stage)}</Badge></td>
                         <td className="py-2.5 pr-3 pl-2.5 text-right">
                           <Link href={`/advisor/applications/${application.id}`} aria-label={t(`${name} adlı öğrencinin başvurusunu incele`, `Review ${name}'s application`)} className={outline}>{t("İncele", "Review")}<Icon name="chevron" size={14} /></Link>
                         </td>

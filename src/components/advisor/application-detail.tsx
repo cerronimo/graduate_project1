@@ -1,19 +1,37 @@
 "use client";
 
 import Link from "next/link";
+import { saveAdvisorDecision } from "@/app/advisor/actions";
 import { useAdvisorLanguage } from "@/app/advisor/language-context";
+import DecisionPanel from "@/components/review/decision-panel";
+import DocumentChecklist from "@/components/review/document-checklist";
+import History from "@/components/review/history";
+import Progress from "@/components/review/progress";
 import type { AdvisorApplicationDetail } from "@/lib/advisor/applications";
-import { departmentLabel, formatDate, formatTimestamp } from "@/lib/advisor/format";
+import { advisorDialogs } from "@/lib/advisor/dialog-text";
+import { departmentLabel, formatDate } from "@/lib/advisor/format";
+import { checklistContext, checklistItems, checklistStatus } from "@/lib/documents/checklist";
+import { reviewStageInfo } from "@/lib/review/stage";
 import { studentText } from "@/lib/student-translations";
-import Progress from "./progress";
-import { Badge, Fields, Icon, muted, outline, Panel, primary, StatusBadge } from "./ui";
+import { Badge, Fields, Icon, muted, Panel } from "./ui";
 
 export default function ApplicationDetail({ application }: { application: AdvisorApplicationDetail }) {
   const { language, t } = useAdvisorLanguage();
   const text = (value: string | null) => value?.trim() || t("Belirtilmemiş", "Not provided");
   // The listed areas are fixed form options; otherArea is the student's own text.
   const areas = [...(application.areas ?? []).map((area) => studentText(language, area)), application.otherArea?.trim()].filter(Boolean).join(", ");
-  const pending = application.status === "pending";
+  const stage = reviewStageInfo(application.stage);
+  const entries = checklistStatus(checklistItems(checklistContext(application)), application.documentRows);
+  const active = application.stage === "advisor";
+  const documentsVerified = entries.every(({ item, state }) => !item.required || state === "verified");
+
+  const note = active
+    ? t("Başvuruyu onaylayıp koordinatöre iletin veya bir gerekçeyle reddedin.", "Approve the application and forward it to the coordinator, or reject it with a reason.")
+    : application.stage === "coordinator"
+      ? t("Bu başvuruyu onayladınız. Şu anda koordinatör incelemesinde.", "You approved this application. It is now with the coordinator.")
+      : application.stage === "unknown"
+        ? t("Bu başvuru için danışman onay kaydı bulunamadı. STAMS yöneticisiyle iletişime geçin.", "No advisor approval record was found for this application. Contact the STAMS administrator.")
+        : t("Bu başvuru artık danışman incelemesi beklemiyor.", "This application is no longer awaiting advisor review.");
 
   return (
     <>
@@ -23,7 +41,7 @@ export default function ApplicationDetail({ application }: { application: Adviso
           <h1 className="text-[28px] leading-tight font-bold tracking-[-0.035em] text-[#202c61]">{t("Başvuru İnceleme", "Application Review")}</h1>
           <p className={`mt-1.5 text-sm ${muted}`}>{text(application.student_name)} <span aria-hidden="true">·</span> {text(application.student_number)}</p>
         </div>
-        <StatusBadge status={application.status} />
+        <Badge tone={stage.tone}>{t(...stage.label)}</Badge>
       </div>
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_310px] 2xl:grid-cols-[minmax(0,1fr)_350px]">
         <div className="grid min-w-0 gap-4">
@@ -50,44 +68,27 @@ export default function ApplicationDetail({ application }: { application: Adviso
             </Panel>
           </div>
 
-          <Panel title={t("Belgeler", "Documents")} icon="file">
-            <div className="rounded-xl border border-[#e3e6ed] bg-[#fafbfe] p-3.5 sm:p-4">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <h3 className="text-sm font-bold">{t("Staj Kabul Yazısı", "Internship Acceptance Letter")}</h3>
-                <Badge tone="gray">{t("Henüz mevcut değil", "Not available yet")}</Badge>
-              </div>
-              <p id="document-note" className={`mt-3 text-sm ${muted}`}>{t("Belge inceleme henüz STAMS'a bağlı olmadığı için bu işlemler devre dışı.", "Document review is not connected to STAMS yet, so these actions are disabled.")}</p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <button type="button" disabled aria-describedby="document-note" className={outline}><Icon name="eye" size={16} />{t("Belgeyi görüntüle", "View document")}</button>
-                <button type="button" disabled aria-describedby="document-note" className={outline}><Icon name="check" size={16} />{t("Doğrulandı olarak işaretle", "Mark as verified")}</button>
-                <button type="button" disabled aria-describedby="document-note" className={outline}>{t("Düzeltme iste", "Request correction")}</button>
-              </div>
-            </div>
-          </Panel>
+          <DocumentChecklist
+            language={language}
+            entries={entries}
+            ready={application.documentsReady}
+            verifyNote={t("Belgeleri koordinatör doğrular. Dosyaları buradan açabilirsiniz.", "The coordinator verifies documents. You can open the files here.")}
+          />
 
-          <Panel title={t("Danışman Kararı", "Advisor Decision")} icon="grid">
-            <p id="decision-note" className={`text-sm ${muted}`}>
-              {pending
-                ? t("Danışman kararları henüz etkin değil. Başvuruyu okuyabilirsiniz ancak buradan onaylayamaz veya reddedemezsiniz.", "Advisor decisions are not enabled yet. You can read the application, but you cannot approve or reject it here.")
-                : t("Bu başvuru artık danışman incelemesi beklemiyor.", "This application is no longer awaiting advisor review.")}
-            </p>
-            {pending && (
-              <div className="mt-4 flex flex-wrap gap-2">
-                <button type="button" disabled aria-describedby="decision-note" className={primary}>{t("Onayla ve ilet", "Approve and forward")}<Icon name="arrow" size={16} /></button>
-                <button type="button" disabled aria-describedby="decision-note" className={outline}>{t("Başvuruyu reddet", "Reject application")}</button>
-              </div>
-            )}
-          </Panel>
+          <DecisionPanel
+            language={language}
+            title={t("Danışman Kararı", "Advisor Decision")}
+            note={note}
+            active={active}
+            approveLabel={t(...advisorDialogs.approve.button)}
+            approveDialog={{ title: t(...advisorDialogs.approve.title), description: t(...advisorDialogs.approve.text), confirm: t(...advisorDialogs.approve.button) }}
+            rejectDialog={{ title: t(...advisorDialogs.reject.title), description: t(...advisorDialogs.reject.text), confirm: t(...advisorDialogs.reject.button) }}
+            decide={(decision, reason) => saveAdvisorDecision(application.id, decision, reason)}
+          />
 
-          <Panel title={t("İşlem Geçmişi", "Activity History")} icon="clock">
-            <div className="flex flex-wrap justify-between gap-x-3 gap-y-1">
-              <p className="text-sm font-semibold">{t("Başvuru gönderildi", "Application submitted")}</p>
-              <time dateTime={application.created_at} className={`text-sm ${muted}`}>{formatTimestamp(application.created_at, language)}</time>
-            </div>
-            <p className={`mt-0.5 text-sm ${muted}`}>{t("Öğrenci", "Student")}</p>
-          </Panel>
+          <History language={language} createdAt={application.created_at} approvals={application.approvals} entries={entries} />
         </div>
-        <Progress status={application.status} />
+        <Progress language={language} stage={application.stage} documentsVerified={documentsVerified} />
       </div>
     </>
   );

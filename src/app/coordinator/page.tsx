@@ -6,5 +6,5 @@ export default async function CoordinatorPage() {
   // The layout shows the login redirect or access-denied screen.
   if (!result) return null;
 
-  return <ApplicationsList applications={result.applications} unavailable={result.unavailable} />;
+  return <ApplicationsList applications={result.applications} unavailable={result.unavailable} awaitingAdvisor={result.awaitingAdvisor} />;
 }

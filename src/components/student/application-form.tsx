@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { departments, departmentName } from "@/lib/config/departments";
 import { useStudentLanguage } from "@/app/student/language-context";
@@ -21,6 +22,16 @@ const studentFields: Field[] = [
   { key: "idNo", label: "TC / KKTC Kimlik No", required: true },
   { key: "studentNo", label: "Öğrenci No", required: true },
   { key: "academicYear", label: "Öğretim Yılı (örn. 2026-2027)", required: true },
+  // Decides whether the e-Devlet provizyon document is required (see src/lib/documents/checklist.ts).
+  {
+    key: "isTurkishCitizen",
+    label: "TC vatandaşı mısınız?",
+    required: true,
+    options: [
+      { value: "yes", label: "Evet" },
+      { value: "no", label: "Hayır" },
+    ],
+  },
   {
     key: "department",
     label: "Program / Bölüm",
@@ -70,7 +81,7 @@ const steps = [
   "Kişisel / Akademik",
   "Firma Bilgileri",
   "Çalışma Alanları",
-  "Özet ve Gönder",
+  "Özet ve Kaydet",
 ];
 
 const allFields = [...studentFields, ...companyFields];
@@ -92,9 +103,11 @@ export default function ApplicationForm() {
   const [otherArea, setOtherArea] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const [error, setError] = useState("");
-  const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  // The student's open draft, if any. Saving updates it instead of creating another.
+  const [draftId, setDraftId] = useState<string | null>(null);
+  const router = useRouter();
 
   useEffect(() => {
     const supabase = createClient();
@@ -104,9 +117,11 @@ export default function ApplicationForm() {
       if (!active) return;
       setSignedIn(Boolean(user));
       if (!user) return;
-      const [{ data: profile }, { data: student }] = await Promise.all([
+      const [{ data: profile }, { data: student }, { data: draft }] = await Promise.all([
         supabase.from("profiles").select("full_name,email,role").eq("id", user.id).single(),
         supabase.from("student_profiles").select("student_number,department,faculty,phone_number").eq("id", user.id).maybeSingle(),
+        supabase.from("internship_applications").select("id,application_details").eq("student_id", user.id).eq("status", "draft")
+          .order("created_at", { ascending: false }).limit(1).maybeSingle(),
       ]);
       if (!active) return;
       if (profile?.role !== "student") {
@@ -122,6 +137,16 @@ export default function ApplicationForm() {
         faculty: student?.faculty ?? "Mühendislik Fakültesi",
         phone: student?.phone_number ?? "",
       }));
+      if (draft) {
+        const { areas: savedAreas, otherArea: savedOther, ...saved } = (draft.application_details ?? {}) as Record<string, unknown>;
+        setDraftId(draft.id as string);
+        setValues((previous) => ({
+          ...previous,
+          ...Object.fromEntries(Object.entries(saved).filter(([, value]) => typeof value === "string")) as Record<string, string>,
+        }));
+        if (Array.isArray(savedAreas)) setAreas(savedAreas.filter((area): area is string => typeof area === "string"));
+        if (typeof savedOther === "string") setOtherArea(savedOther);
+      }
     }
     void loadProfile();
     return () => { active = false; };
@@ -182,7 +207,7 @@ export default function ApplicationForm() {
       }
     }
     if (!confirmed) {
-      setError("Göndermek için bilgilerin doğru olduğunu onaylayın.");
+      setError("Kaydetmek için bilgilerin doğru olduğunu onaylayın.");
       return;
     }
     setSaving(true);
@@ -213,28 +238,30 @@ export default function ApplicationForm() {
         if (insertStudentError) throw insertStudentError;
       }
 
-      const { data: application, error: insertError } = await supabase.from("internship_applications")
-        .insert({
-          student_id: user.id,
-          student_name: values.fullName.trim(),
-          student_number: values.studentNo.trim(),
-          department: selectedDepartment.nameTr,
-          company_name: values.companyName.trim(),
-          company_address: values.companyAddress.trim(),
-          company_email: values.companyEmail.trim(),
-          company_phone: values.companyPhone.trim(),
-          start_date: values.startDate,
-          end_date: values.endDate,
-          status: "draft",
-          application_details: { ...values, areas, otherArea },
-        }).select("id").single();
-      if (insertError || !application) throw insertError ?? new Error("Başvuru kaydı oluşturulamadı.");
-      const { error: submitError } = await supabase.rpc("submit_internship_application", { p_application_id: application.id });
-      if (submitError) throw submitError;
-      setSubmitted(true);
+      const fields = {
+        student_name: values.fullName.trim(),
+        student_number: values.studentNo.trim(),
+        department: selectedDepartment.nameTr,
+        company_name: values.companyName.trim(),
+        company_address: values.companyAddress.trim(),
+        company_email: values.companyEmail.trim(),
+        company_phone: values.companyPhone.trim(),
+        start_date: values.startDate,
+        end_date: values.endDate,
+        application_details: { ...values, areas, otherArea },
+      };
+      // The application stays a draft: the student uploads documents and
+      // submits it from the Documents page, where the server checks them.
+      const { data: application, error: saveError } = draftId
+        ? await supabase.from("internship_applications").update({ ...fields, updated_at: new Date().toISOString() })
+            .eq("id", draftId).eq("status", "draft").select("id").maybeSingle()
+        : await supabase.from("internship_applications").insert({ ...fields, student_id: user.id, status: "draft" })
+            .select("id").single();
+      if (saveError || !application) throw saveError ?? new Error("Taslak kaydedilemedi.");
+      setDraftId(application.id as string);
+      router.push("/student/documents");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Başvuru gönderilemedi.");
-    } finally {
+      setError(cause instanceof Error ? cause.message : "Taslak kaydedilemedi.");
       setSaving(false);
     }
   }
@@ -257,7 +284,7 @@ export default function ApplicationForm() {
                 <option value="">{t("Seçiniz")}</option>
                 {(f.key === "department" ? localizedFields([f])[0].options ?? [] : f.options).map((o) => (
                   <option key={o.value} value={o.value}>
-                    {o.label}
+                    {f.key === "department" ? o.label : t(o.label)}
                   </option>
                 ))}
               </select>
@@ -275,19 +302,6 @@ export default function ApplicationForm() {
     );
   }
 
-  if (submitted) {
-    return (
-      <div className="rounded-lg border border-green-200 bg-green-50 p-8">
-        <h2 className="text-lg font-semibold text-green-800">
-          {t("Başvurun alındı")}
-        </h2>
-        <p className="mt-2 text-sm text-green-700">
-          {t('Başvurun advisor onayına gönderildi. Durumunu "Başvuru Durumu" sayfasından takip edebilirsin.')}
-        </p>
-      </div>
-    );
-  }
-
   if (signedIn === false) {
     return <div className="rounded-lg border bg-white p-6">{t("Başvuru için öğrenci hesabıyla giriş yapın.")} <Link className="font-semibold text-blue-600 underline" href="/login?next=/student/application">{t("Giriş yap")}</Link></div>;
   }
@@ -296,6 +310,11 @@ export default function ApplicationForm() {
 
   return (
     <div className="space-y-6">
+      {draftId && (
+        <p className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
+          {t("Taslak başvurun yüklendi. Değişikliklerini kaydedip belgelerine devam edebilirsin.")}
+        </p>
+      )}
       <ol className="flex flex-wrap gap-2">
         {steps.map((label, i) => (
           <li
@@ -373,7 +392,9 @@ export default function ApplicationForm() {
                   <dd className="text-sm font-medium">
                     {f.key === "department"
                       ? language === "tr" ? departmentName(values[f.key] ?? "") || "—" : departments.find((department) => department.code === values[f.key])?.nameEn ?? "—"
-                      : f.key === "faculty" ? t(values[f.key]?.trim() || "—") : values[f.key]?.trim() || "—"}
+                      : f.key === "faculty" ? t(values[f.key]?.trim() || "—")
+                      : f.options ? t(f.options.find((option) => option.value === values[f.key])?.label ?? "—")
+                      : values[f.key]?.trim() || "—"}
                   </dd>
                 </div>
               ))}
@@ -425,7 +446,7 @@ export default function ApplicationForm() {
             disabled={saving}
             className="rounded-md bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50"
           >
-            {saving ? t("Gönderiliyor...") : t("Başvuruyu Gönder")}
+            {saving ? t("Kaydediliyor...") : t("Kaydet ve belgelere geç")}
           </button>
         )}
       </div>

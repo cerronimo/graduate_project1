@@ -163,6 +163,15 @@ const english: Record<string, string> = {
   "Teslim etmek için beyanı onayla.": "Confirm the declaration before submitting.",
   "Dosyan komisyon değerlendirmesine gönderildi. Sonucu \"Değerlendirme / Not\" sayfasından takip edebilirsin.": "Your file was sent to the committee for evaluation. Track the result on the Evaluation / Grade page.",
   "Bu dosyanın kendi çalışmam olduğunu ve teslimden sonra değiştirilemeyeceğini biliyorum.": "I confirm that this file is my own work and cannot be changed after submission.",
+  "TC vatandaşı mısınız?": "Are you a Turkish citizen?",
+  "Evet": "Yes",
+  "Hayır": "No",
+  "Özet ve Kaydet": "Summary and Save",
+  "Kaydet ve belgelere geç": "Save and continue to documents",
+  "Kaydediliyor...": "Saving...",
+  "Taslak başvurun yüklendi. Değişikliklerini kaydedip belgelerine devam edebilirsin.": "Your draft application has been loaded. Save your changes and continue with your documents.",
+  "Kaydetmek için bilgilerin doğru olduğunu onaylayın.": "Confirm that the information is correct before saving.",
+  "Taslak kaydedilemedi.": "The draft could not be saved.",
   "Teslim Et": "Submit",
 };
 
